@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "@deepgram/sdk": "^5.0.0",
+    "dotenv": "^16.4.5",
+    "ws": "^8.20.0"
+  },
+  "name": "high-insight-extension",
+  "version": "1.0.0",
+  "main": "background.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "esbuild background.js --bundle --outfile=background.bundle.js --format=esm --platform=browser",
+    "build:watch": "esbuild background.js --bundle --outfile=background.bundle.js --format=esm --platform=browser --watch",
+    "test:latency": "node tests/latency-test.js tests/sample.wav",
+    "test": "echo \"Run 'npm run test:latency' to test latency\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "esbuild": "^0.27.4"
+  }
+}

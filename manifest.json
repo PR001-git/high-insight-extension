@@ -1,0 +1,43 @@
+{
+  "name": "high-insight-extension",
+  "version": "0.1.0",
+  "manifest_version": 3,
+  "description": "Real-time AI insights from live tab audio via Deepgram and Claude Haiku",
+  "permissions": [
+    "tabCapture",
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.bundle.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["high-insight-ui/sidebar.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "settings/settings.html",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "high-insight-ui/sidebar.html",
+        "high-insight-ui/sidebar.css",
+        "high-insight-audio/worklet-processor.js",
+        "prompts/*.md"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

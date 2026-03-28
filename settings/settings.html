@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>high-insight — Settings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #111;
+      color: #e0e0e0;
+      padding: 32px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      color: #fff;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #aaa;
+    }
+    input[type="password"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #1a1a1a;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 20px;
+      outline: none;
+    }
+    input[type="password"]:focus, select:focus {
+      border-color: #5b8def;
+    }
+    button {
+      background: #5b8def;
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button:hover { background: #4a7de0; }
+    .hi-status {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #5b8def;
+      min-height: 20px;
+    }
+    .hi-note {
+      margin-top: 24px;
+      font-size: 12px;
+      color: #666;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <h1>high-insight Settings</h1>
+
+  <label for="deepgramKey">Deepgram API Key</label>
+  <input type="password" id="deepgramKey" placeholder="Enter your Deepgram API key">
+
+  <label for="anthropicKey">Anthropic API Key</label>
+  <input type="password" id="anthropicKey" placeholder="Enter your Anthropic API key">
+
+  <label for="mode">Mode</label>
+  <select id="mode">
+    <option value="default">Default</option>
+    <option value="interview">Interview</option>
+    <option value="meeting">Meeting</option>
+  </select>
+
+  <button id="saveBtn">Save</button>
+  <div class="hi-status" id="status"></div>
+
+  <p class="hi-note">
+    Your API keys are stored locally and never sent to any server other than Deepgram and Anthropic.
+  </p>
+
+  <script src="settings.js"></script>
+</body>
+</html>
