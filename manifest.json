@@ -5,10 +5,20 @@
   "description": "Real-time AI insights from live tab audio via Deepgram and Claude Haiku",
   "permissions": [
     "tabCapture",
-    "storage",
     "activeTab",
-    "scripting"
+    "storage",
+    "tabs",
+    "scripting",
+    "offscreen"
   ],
+  "action": {
+    "default_title": "High Insight",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
   "host_permissions": [
     "<all_urls>"
   ],

@@ -3,6 +3,10 @@
  * Loads and caches system prompts from the prompts/ directory.
  */
 
+import { Logger } from '../high-insight-logger.js';
+
+const log = new Logger('prompt');
+
 const MODE_FILES = {
   default: 'prompts/system.md',
   interview: 'prompts/interview-mode.md',
@@ -21,17 +25,26 @@ export class PromptManager {
    * @returns {Promise<string>} The prompt text.
    */
   async loadPrompt(name) {
-    if (this._cache[name]) return this._cache[name];
+    if (this._cache[name]) {
+      log.debug('prompt loaded from cache', { name });
+      return this._cache[name];
+    }
 
     const file = MODE_FILES[name];
     if (!file) throw new Error(`Unknown prompt mode: ${name}`);
 
     const url = chrome.runtime.getURL(file);
+    log.info('loading prompt', { name, url });
+
     const response = await fetch(url);
-    if (!response.ok) throw new Error(`Failed to load prompt: ${file}`);
+    if (!response.ok) {
+      log.error('failed to load prompt', { name, status: response.status });
+      throw new Error(`Failed to load prompt: ${file}`);
+    }
 
     const text = await response.text();
     this._cache[name] = text;
+    log.info('prompt loaded', { name, length: text.length });
     return text;
   }
 
@@ -41,6 +54,7 @@ export class PromptManager {
    */
   setMode(modeName) {
     if (!MODE_FILES[modeName]) throw new Error(`Unknown mode: ${modeName}`);
+    log.info('mode set', { mode: modeName });
     this._activeMode = modeName;
   }
 

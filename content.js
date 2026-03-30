@@ -4,6 +4,13 @@
  * Sidebar class is loaded via manifest content_scripts before this file.
  */
 
+const HI_LOG = '[HI:content]';
+let _hiDebug = false;
+chrome.storage.local.get(['hiDebug'], (r) => { _hiDebug = r?.hiDebug === true; });
+chrome.storage.onChanged.addListener((c) => { if (c.hiDebug) _hiDebug = c.hiDebug.newValue === true; });
+function hiDebug(...args) {
+  if (_hiDebug) console.log(HI_LOG, ...args);
+}
 const sidebar = new Sidebar();
 let isRunning = false;
 
@@ -11,22 +18,31 @@ let isRunning = false;
 let keepAlivePort = null;
 
 function connectKeepAlive() {
+  console.info(HI_LOG, 'connecting keep-alive port');
   keepAlivePort = chrome.runtime.connect({ name: 'hi-keepalive' });
   keepAlivePort.onDisconnect.addListener(() => {
+    console.warn(HI_LOG, 'keep-alive port disconnected');
     if (isRunning) {
-      // Reconnect if pipeline is still active
+      console.info(HI_LOG, 'reconnecting keep-alive (pipeline still active)');
       setTimeout(connectKeepAlive, 1000);
     }
   });
 }
 
 // Mount sidebar when content script loads
-sidebar.mount();
+sidebar.mount().then(() => {
+  console.info(HI_LOG, 'sidebar mounted');
+}).catch((err) => {
+  console.error(HI_LOG, 'sidebar mount failed', err);
+});
 
 // Listen for messages from background.js
 chrome.runtime.onMessage.addListener((message) => {
+  hiDebug('message received', { action: message.action });
+
   switch (message.action) {
     case 'transcript':
+      hiDebug('transcript', { text: message.text?.substring(0, 40) });
       sidebar.appendTranscript(message.text);
       break;
 
@@ -43,11 +59,19 @@ chrome.runtime.onMessage.addListener((message) => {
       break;
 
     case 'status':
+      hiDebug('status update', { text: message.text });
       sidebar.setStatus(message.text);
       break;
 
     case 'error':
+      console.error(HI_LOG, 'error from background', { message: message.message });
       sidebar.setStatus('error: ' + message.message);
+      break;
+
+    case 'stopped':
+      console.info(HI_LOG, 'pipeline stopped by background');
+      isRunning = false;
+      sidebar.setStatus('stopped');
       break;
   }
 });
@@ -60,6 +84,7 @@ document.addEventListener('keydown', (e) => {
 
     if (!isRunning) {
       // Start the pipeline
+      console.info(HI_LOG, 'starting pipeline via keyboard shortcut');
       isRunning = true;
       connectKeepAlive();
 
@@ -74,6 +99,7 @@ document.addEventListener('keydown', (e) => {
       sidebar.setStatus('starting...');
     } else {
       // Stop the pipeline
+      console.info(HI_LOG, 'stopping pipeline via keyboard shortcut');
       isRunning = false;
       if (keepAlivePort) {
         keepAlivePort.disconnect();
@@ -85,4 +111,4 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-console.log('content script loaded');
+console.info(HI_LOG, 'content script loaded');

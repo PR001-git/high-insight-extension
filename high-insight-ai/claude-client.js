@@ -3,6 +3,10 @@
  * Streaming calls to Claude Haiku via the Anthropic Messages API.
  */
 
+import { Logger } from '../high-insight-logger.js';
+
+const log = new Logger('claude');
+
 export class ClaudeClient {
   constructor(apiKey) {
     this._apiKey = apiKey;
@@ -18,12 +22,16 @@ export class ClaudeClient {
    */
   async streamInsight(transcriptContext, systemPrompt, onToken, onDone) {
     this._abortController = new AbortController();
+    log.info('streamInsight called', { contextLength: transcriptContext.length });
+
+    const endFetch = log.time('claude-api-request');
 
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': this._apiKey,
         'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
         'content-type': 'application/json',
       },
       body: JSON.stringify({
@@ -38,13 +46,17 @@ export class ClaudeClient {
 
     if (!response.ok) {
       const errText = await response.text();
+      log.error('API error', { status: response.status, body: errText });
       throw new Error(`Claude API ${response.status}: ${errText}`);
     }
+
+    log.info('API response received, reading stream');
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let accumulated = '';
-    let fullText = '';
+    let tokenCount = 0;
+    let firstTokenLogged = false;
 
     try {
       while (true) {
@@ -63,11 +75,19 @@ export class ClaudeClient {
           try {
             const event = JSON.parse(jsonStr);
             if (event.type === 'content_block_delta' && event.delta?.text) {
-              fullText += event.delta.text;
+              if (!firstTokenLogged) {
+                endFetch({ firstToken: true });
+                firstTokenLogged = true;
+              }
+              tokenCount++;
               onToken(event.delta.text);
+            } else if (event.type === 'message_stop') {
+              log.debug('message_stop received');
+            } else if (event.type === 'error') {
+              log.error('stream error event', event.error);
             }
           } catch (e) {
-            // Skip malformed JSON lines
+            log.debug('skipped malformed SSE line', { line: line.substring(0, 80) });
           }
         }
       }
@@ -75,12 +95,7 @@ export class ClaudeClient {
       reader.releaseLock();
     }
 
-    // Suppress [silent] and [listening] responses
-    const trimmed = fullText.trim();
-    if (trimmed === '[silent]' || trimmed === '[listening]') {
-      // Do not emit — already streamed tokens, but caller can check
-    }
-
+    log.info('stream complete', { tokenCount });
     onDone();
   }
 
@@ -89,6 +104,7 @@ export class ClaudeClient {
    */
   abort() {
     if (this._abortController) {
+      log.debug('aborting in-flight request');
       this._abortController.abort();
       this._abortController = null;
     }

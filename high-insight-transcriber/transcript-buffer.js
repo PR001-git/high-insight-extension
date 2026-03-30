@@ -3,6 +3,10 @@
  * Rolling context window with utterance detection.
  */
 
+import { Logger } from '../high-insight-logger.js';
+
+const log = new Logger('buffer');
+
 export class TranscriptBuffer {
   /**
    * @param {object} options
@@ -16,6 +20,7 @@ export class TranscriptBuffer {
     this._utteranceCallback = null;
     this._silenceTimer = null;
     this._pendingText = '';
+    log.info('initialized', { maxChars, silenceMs });
   }
 
   /**
@@ -31,6 +36,7 @@ export class TranscriptBuffer {
       this._pendingText = '';
       this._trimBuffer();
       this._startSilenceTimer();
+      log.debug('final segment added', { bufferLength: this._buffer.length });
     } else {
       this._pendingText = text;
     }
@@ -56,6 +62,7 @@ export class TranscriptBuffer {
    * Clear the buffer and cancel pending timers.
    */
   reset() {
+    log.info('reset', { previousLength: this._buffer.length });
     this._buffer = '';
     this._pendingText = '';
     this._clearSilenceTimer();
@@ -68,6 +75,7 @@ export class TranscriptBuffer {
       this._buffer = spaceIdx !== -1
         ? this._buffer.slice(spaceIdx + 1)
         : this._buffer.slice(excess);
+      log.debug('buffer trimmed', { newLength: this._buffer.length });
     }
   }
 
@@ -75,6 +83,7 @@ export class TranscriptBuffer {
     this._clearSilenceTimer();
     this._silenceTimer = setTimeout(() => {
       if (this._utteranceCallback && this._buffer) {
+        log.info('silence detected, firing utterance callback', { bufferLength: this._buffer.length });
         this._utteranceCallback(this._buffer);
       }
     }, this._silenceMs);
